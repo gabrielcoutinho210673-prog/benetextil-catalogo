@@ -1,0 +1,1113 @@
+/* ==========================================================================
+   Benetextil — camada de animações e carrosséis
+   Inspirada em padrões do React Bits (SplitText/BlurText, ShinyText,
+   CircularText, ScrollVelocity, SpotlightCard, Tilt, Magnet, CountUp),
+   reescritos em CSS/JS puro. Não altera conteúdo nem identidade visual:
+   só adiciona movimento sobre style.css.
+   ========================================================================== */
+
+:root {
+  --ease-out: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --s1: var(--gold-deep);
+  --s2: #e0b43a;
+}
+
+.section-dark,
+.footer {
+  --s1: var(--gold-light);
+  --s2: #fff4cf;
+}
+
+/* --------------------------------------------------------------------------
+   Intro (cortina com a logo) — 100% CSS, nunca trava a página
+   -------------------------------------------------------------------------- */
+.intro {
+  position: fixed;
+  inset: 0;
+  z-index: 5000;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 26px;
+  background: var(--bg-dark);
+  pointer-events: none;
+  animation: introOut 0.95s cubic-bezier(0.76, 0, 0.24, 1) 1.3s forwards;
+}
+
+.no-intro .intro {
+  display: none;
+}
+
+.intro .logo {
+  font-size: clamp(1.9rem, 6vw, 3rem);
+  text-align: center;
+  animation: introLogo 1s var(--ease-out) both;
+}
+
+.intro .logo .logo-sub {
+  font-size: clamp(0.6rem, 1.6vw, 0.8rem);
+}
+
+.intro-line {
+  width: min(260px, 60vw);
+  height: 2px;
+  background: repeating-linear-gradient(90deg, var(--gold-light) 0 10px, transparent 10px 18px);
+  transform-origin: left;
+  animation: introLine 1.1s var(--ease-out) 0.15s both;
+}
+
+@keyframes introLogo {
+  from { opacity: 0; filter: blur(10px); letter-spacing: 0.25em; }
+  to   { opacity: 1; filter: blur(0); letter-spacing: 0.01em; }
+}
+
+@keyframes introLine {
+  from { transform: scaleX(0); }
+  to   { transform: scaleX(1); }
+}
+
+@keyframes introOut {
+  0%   { transform: translateY(0); visibility: visible; }
+  99%  { transform: translateY(-100%); visibility: visible; }
+  100% { transform: translateY(-100%); visibility: hidden; }
+}
+
+/* --------------------------------------------------------------------------
+   Header: barra de progresso, sombra ao rolar, link ativo
+   -------------------------------------------------------------------------- */
+.header {
+  transition: background 0.3s ease, box-shadow 0.3s ease;
+}
+
+.header.scrolled {
+  background: rgba(12, 11, 9, 0.98);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+}
+
+.scroll-progress {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -1px;
+  height: 3px;
+  background: var(--gradient-gold);
+  transform-origin: left;
+  transform: scaleX(var(--p, 0));
+  pointer-events: none;
+}
+
+.nav-links a::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -7px;
+  height: 2px;
+  background: var(--gradient-gold);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 0.35s var(--ease-out);
+}
+
+.nav-links a:hover::after,
+.nav-links a.active::after {
+  transform: scaleX(1);
+}
+
+.nav-links a.active {
+  color: var(--gold-light);
+}
+
+@media (max-width: 900px) {
+  .nav-links a::after {
+    display: none;
+  }
+
+  /* corrige o menu mobile: os links vazavam por cima do header quando fechado */
+  .nav-links a {
+    display: block;
+  }
+
+  .nav-links {
+    visibility: hidden;
+    transition: transform 0.3s ease, visibility 0s 0.3s;
+  }
+
+  .nav-links.open {
+    visibility: visible;
+    transition: transform 0.3s ease, visibility 0s;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   Hero: fundo vivo (orbes + costura), entrada em cascata, selo giratório
+   -------------------------------------------------------------------------- */
+.hero-bg {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.hero .container {
+  position: relative;
+  z-index: 1;
+}
+
+.orb {
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(70px);
+  opacity: 0.55;
+  will-change: transform;
+}
+
+.orb-1 {
+  width: 460px;
+  height: 460px;
+  right: -120px;
+  top: 40px;
+  background: radial-gradient(circle, rgba(230, 193, 90, 0.75), transparent 70%);
+  transform: translateY(calc(var(--sy, 0) * -0.12px));
+  animation: orbFloat 14s ease-in-out infinite alternate;
+}
+
+.orb-2 {
+  width: 380px;
+  height: 380px;
+  left: -140px;
+  bottom: -60px;
+  background: radial-gradient(circle, rgba(201, 162, 39, 0.55), transparent 70%);
+  transform: translateY(calc(var(--sy, 0) * 0.08px));
+  animation: orbFloat 18s ease-in-out infinite alternate-reverse;
+}
+
+@keyframes orbFloat {
+  from { margin: 0 0 0 0; }
+  to   { margin: 40px 0 0 -50px; }
+}
+
+/* tecido 3D (Three.js) — só aparece à direita/topo, longe do texto */
+.fabric-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  transition: opacity 1.8s ease;
+  /* esmaece a borda de cima: a seda nasce da base e desemboca na faixa dourada */
+  -webkit-mask-image: linear-gradient(180deg, transparent 0%, transparent 70%, #000 90%);
+  mask-image: linear-gradient(180deg, transparent 0%, transparent 70%, #000 90%);
+}
+
+.fabric-canvas.on {
+  opacity: 1;
+}
+
+.hero.has-fabric {
+  padding-bottom: 150px;
+}
+
+@media (max-width: 960px) {
+  .hero.has-fabric {
+    padding-bottom: 230px;
+  }
+}
+
+.hero.has-fabric .stitch {
+  opacity: 0;
+  transition: opacity 1s ease;
+}
+
+.stitch {
+  position: absolute;
+  left: 0;
+  bottom: 18px;
+  width: 100%;
+  height: 200px;
+  opacity: 0.55;
+}
+
+.stitch path {
+  fill: none;
+  stroke: var(--gold);
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-dasharray: 12 11;
+  animation: stitchFlow 2.4s linear infinite;
+}
+
+@keyframes stitchFlow {
+  to { stroke-dashoffset: -92; }
+}
+
+/* entrada em cascata — só quando o JS marcou a página (.js) */
+.js .hero-content > * {
+  opacity: 0;
+}
+
+.js .hero-content > h1 {
+  opacity: 1;
+}
+
+.js.hero-ready .hero-content > *:not(h1) {
+  animation: heroIn 0.9s var(--ease-out) both;
+  animation-delay: calc(var(--n, 0) * 110ms + 250ms);
+}
+
+.hero-content > :nth-child(1) { --n: 0; }
+.hero-content > :nth-child(3) { --n: 3; }
+.hero-content > :nth-child(4) { --n: 4; }
+.hero-content > :nth-child(5) { --n: 5; }
+.hero-content > :nth-child(6) { --n: 6; }
+
+@keyframes heroIn {
+  from { opacity: 0; transform: translateY(26px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+.hero-categoria {
+  transition: transform 0.3s var(--ease-out);
+}
+
+.hero-categoria:hover {
+  transform: translateY(-5px);
+}
+
+.hero-categoria .icon-box {
+  transition: background 0.3s ease, color 0.3s ease, border-color 0.3s ease, transform 0.4s var(--ease-out);
+}
+
+.hero-categoria:hover .icon-box {
+  background: var(--gradient-gold);
+  border-color: transparent;
+  color: #1a1508;
+  transform: rotate(-8deg) scale(1.08);
+}
+
+/* mídia do hero: entrada + inclinação 3D com o mouse */
+.hero-media {
+  transform: perspective(1100px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
+  transition: transform 0.35s ease-out;
+}
+
+.js .hero-media {
+  opacity: 0;
+}
+
+.js.hero-ready .hero-media {
+  opacity: 1;
+  animation: mediaIn 1.2s var(--ease-out) 0.35s backwards, goldShift 9s ease-in-out infinite alternate;
+}
+
+@keyframes mediaIn {
+  from { opacity: 0; transform: translateX(50px) scale(0.94) rotate(1.5deg); }
+  to   { opacity: 1; transform: none; }
+}
+
+/* moldura dourada com brilho lento (assinatura da marca em movimento) */
+.media-curve {
+  background-size: 220% 220%;
+}
+
+@keyframes goldShift {
+  from { background-position: 0% 40%; }
+  to   { background-position: 100% 60%; }
+}
+
+.media-curve:not(.hero-media) {
+  animation: goldShift 9s ease-in-out infinite alternate;
+}
+
+/* selo giratório (CircularText) com os pilares da marca */
+.spin-badge {
+  position: absolute;
+  left: -38px;
+  bottom: -30px;
+  width: 128px;
+  height: 128px;
+  z-index: 3;
+  border-radius: 50%;
+  background: var(--bg-dark);
+  border: 1px solid var(--border-on-dark);
+  box-shadow: 0 14px 34px rgba(0, 0, 0, 0.35);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.spin-badge .ring {
+  position: absolute;
+  inset: 4px;
+  width: calc(100% - 8px);
+  height: calc(100% - 8px);
+  animation: spin 16s linear infinite;
+}
+
+.spin-badge text {
+  font-family: var(--font-title);
+  font-weight: 700;
+  font-size: 9.4px;
+  fill: var(--gold-light);
+  text-transform: uppercase;
+}
+
+.spin-core {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: var(--gradient-gold);
+  color: #1a1508;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+@media (max-width: 960px) {
+  .spin-badge {
+    left: -10px;
+    bottom: -22px;
+    width: 104px;
+    height: 104px;
+  }
+  .spin-badge text { font-size: 9.6px; }
+}
+
+/* --------------------------------------------------------------------------
+   Títulos: palavra por palavra com blur (SplitText / BlurText) + brilho dourado
+   -------------------------------------------------------------------------- */
+.w {
+  display: inline-block;
+  opacity: 0;
+  filter: blur(10px);
+  transform: translateY(0.55em);
+  transition: opacity 0.8s var(--ease-out), filter 0.8s var(--ease-out), transform 0.8s var(--ease-out);
+  transition-delay: calc(var(--wi, 0) * 70ms + var(--base, 0ms));
+}
+
+.split-in .w {
+  opacity: 1;
+  filter: blur(0);
+  transform: none;
+}
+
+.accent .w {
+  background: linear-gradient(100deg, var(--s1) 20%, var(--s2) 45%, var(--s1) 70%);
+  background-size: 250% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  color: transparent;
+  animation: shine 4.5s linear infinite;
+}
+
+@keyframes shine {
+  from { background-position: 150% 0; }
+  to   { background-position: -100% 0; }
+}
+
+/* --------------------------------------------------------------------------
+   Faixa em movimento (ScrollVelocity) — acelera com a rolagem
+   -------------------------------------------------------------------------- */
+.marquee {
+  background: var(--gradient-gold);
+  border-top: 1px solid rgba(26, 21, 8, 0.35);
+  border-bottom: 1px solid rgba(26, 21, 8, 0.35);
+  overflow: hidden;
+  padding: 18px 0;
+  position: relative;
+  z-index: 2;
+}
+
+.marquee-track {
+  display: flex;
+  width: max-content;
+  will-change: transform;
+}
+
+.marquee-group {
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+}
+
+.marquee-item {
+  display: flex;
+  align-items: center;
+  font-family: var(--font-title);
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  font-size: clamp(1.15rem, 2.4vw, 1.7rem);
+  color: #1a1508;
+  white-space: nowrap;
+}
+
+.marquee-item::after {
+  content: "";
+  width: 9px;
+  height: 9px;
+  margin: 0 28px;
+  background: #1a1508;
+  transform: rotate(45deg);
+  flex-shrink: 0;
+}
+
+.marquee-item.outline {
+  color: transparent;
+  -webkit-text-stroke: 1.4px #1a1508;
+}
+
+/* --------------------------------------------------------------------------
+   Números (CountUp) — todos vêm das informações já existentes no site
+   -------------------------------------------------------------------------- */
+.stats {
+  margin-top: 84px;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  border: 1px solid var(--border-on-dark);
+  border-radius: 20px;
+  background: linear-gradient(160deg, rgba(201, 162, 39, 0.1), rgba(201, 162, 39, 0.02));
+  overflow: hidden;
+}
+
+.stat {
+  padding: 34px 26px;
+  text-align: center;
+  position: relative;
+  transition: background 0.3s ease;
+}
+
+.stat + .stat {
+  border-left: 1px solid var(--border-on-dark);
+}
+
+.stat:hover {
+  background: rgba(201, 162, 39, 0.08);
+}
+
+.stat-num {
+  font-family: var(--font-title);
+  font-weight: 800;
+  font-size: clamp(2.2rem, 4.6vw, 3.4rem);
+  line-height: 1;
+  background: linear-gradient(100deg, var(--gold-light), #fff4cf 50%, var(--gold));
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  color: transparent;
+  font-variant-numeric: tabular-nums;
+}
+
+.stat-label {
+  display: block;
+  margin-top: 12px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--text-on-dark);
+}
+
+.stat-sub {
+  display: block;
+  margin-top: 4px;
+  font-size: 0.85rem;
+  color: var(--text-on-dark-muted);
+}
+
+@media (max-width: 800px) {
+  .stats {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  .stat:nth-child(3) {
+    border-left: 0;
+  }
+  .stat:nth-child(n + 3) {
+    border-top: 1px solid var(--border-on-dark);
+  }
+}
+
+/* --------------------------------------------------------------------------
+   Carrossel com fade (blocos "Em destaque") — Ken Burns + pontos + setas
+   -------------------------------------------------------------------------- */
+.fc {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  cursor: zoom-in;
+  touch-action: pan-y;
+  background: var(--surface-dark);
+}
+
+.fc::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 110px;
+  background: linear-gradient(transparent, rgba(0, 0, 0, 0.5));
+  pointer-events: none;
+}
+
+.fc-slide {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0;
+  transform: scale(1.02);
+  transition: opacity 1s ease, transform 7s ease-out;
+  pointer-events: none;
+  -webkit-user-drag: none;
+}
+
+.fc-slide.is-active {
+  opacity: 1;
+  transform: scale(1.1);
+}
+
+.fc-ui {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 18px;
+  z-index: 2;
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+}
+
+.fc-dot {
+  width: 8px;
+  height: 8px;
+  padding: 0;
+  border: 0;
+  border-radius: 99px;
+  background: rgba(255, 255, 255, 0.55);
+  cursor: pointer;
+  transition: width 0.4s var(--ease-out), background 0.3s ease;
+}
+
+.fc-dot.is-active {
+  width: 28px;
+  background: var(--gold-light);
+}
+
+.round-btn {
+  width: 46px;
+  height: 46px;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  border: 1px solid var(--border-on-dark);
+  background: rgba(12, 11, 9, 0.6);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  color: var(--text-on-dark);
+  cursor: pointer;
+  transition: background 0.25s ease, color 0.25s ease, border-color 0.25s ease, transform 0.25s var(--ease-out), opacity 0.25s ease;
+}
+
+.round-btn:hover:not(:disabled) {
+  background: var(--gradient-gold);
+  border-color: transparent;
+  color: #1a1508;
+  transform: scale(1.08);
+}
+
+.round-btn[hidden] {
+  display: none;
+}
+
+.round-btn:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.round-btn svg {
+  width: 20px;
+  height: 20px;
+}
+
+.fc-btn {
+  position: absolute;
+  top: 50%;
+  z-index: 3;
+  width: 42px;
+  height: 42px;
+  margin-top: -21px;
+  opacity: 0;
+}
+
+.fc-btn.prev { left: 14px; }
+.fc-btn.next { right: 14px; }
+
+.fc:hover .fc-btn,
+.fc:focus-within .fc-btn {
+  opacity: 1;
+}
+
+@media (hover: none) {
+  .fc-btn { opacity: 0.85; width: 36px; height: 36px; margin-top: -18px; }
+}
+
+/* --------------------------------------------------------------------------
+   Vitrine 3D (coverflow) — todas as peças em um carrossel infinito
+   -------------------------------------------------------------------------- */
+.vitrine {
+  margin-bottom: 84px;
+}
+
+.vitrine-head,
+.scroller-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 8px;
+}
+
+.scroller-head {
+  margin-bottom: 22px;
+}
+
+.scroller-head .destaques-titulo {
+  margin: 0;
+}
+
+.scroller-btns {
+  display: flex;
+  gap: 10px;
+}
+
+.vitrine-head .destaques-titulo {
+  margin: 0;
+}
+
+.vitrine-counter {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-family: var(--font-title);
+  font-weight: 800;
+  font-size: 1.05rem;
+  color: var(--gold-light);
+  font-variant-numeric: tabular-nums;
+}
+
+.vitrine-counter i {
+  display: block;
+  width: 34px;
+  height: 2px;
+  background: var(--gradient-gold);
+}
+
+.vitrine-counter span:last-child {
+  color: var(--text-on-dark-muted);
+}
+
+.vitrine-stage {
+  position: relative;
+  height: clamp(410px, 50vw, 540px);
+  perspective: 1500px;
+  overflow: hidden;
+  cursor: grab;
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-user-select: none;
+  outline: none;
+}
+
+.vitrine-stage.dragging {
+  cursor: grabbing;
+}
+
+.vitrine-stage:focus-visible {
+  box-shadow: inset 0 0 0 2px var(--gold);
+  border-radius: 12px;
+}
+
+.vitrine-item {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: clamp(190px, 24vw, 290px);
+  aspect-ratio: 4 / 5;
+  margin: 0;
+  padding: 4px;
+  border-radius: 22px 110px 22px 22px;
+  background: var(--gradient-gold);
+  transition: transform 0.75s var(--ease-out), opacity 0.6s ease, box-shadow 0.6s ease;
+  will-change: transform;
+  backface-visibility: hidden;
+}
+
+.vitrine-stage.dragging .vitrine-item {
+  transition-duration: 0.35s;
+}
+
+.vitrine-item img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 18px 105px 18px 18px;
+  background: var(--surface-dark);
+  pointer-events: none;
+  -webkit-user-drag: none;
+  transition: filter 0.6s ease;
+}
+
+.vitrine-item:not(.is-active) img {
+  filter: brightness(0.5) saturate(0.75);
+}
+
+.vitrine-item.is-active {
+  box-shadow: 0 30px 80px rgba(201, 162, 39, 0.3);
+}
+
+.vitrine-bar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 26px;
+  margin-top: 14px;
+}
+
+.vitrine-info {
+  flex: 1;
+  max-width: 520px;
+  text-align: center;
+  min-width: 0;
+}
+
+.vitrine-info .produto-categoria {
+  display: block;
+  margin-bottom: 6px;
+}
+
+.vitrine-nome {
+  font-family: var(--font-title);
+  font-weight: 700;
+  font-size: 1.15rem;
+  text-transform: none;
+  color: var(--text-on-dark);
+  margin-bottom: 14px;
+  min-height: 2.6em;
+  transition: opacity 0.3s ease;
+}
+
+button.btn-outline {
+  background: transparent;
+}
+
+.vitrine-info .btn {
+  padding: 11px 26px;
+  font-size: 0.85rem;
+}
+
+.vitrine-progress {
+  height: 3px;
+  margin-top: 26px;
+  border-radius: 3px;
+  background: rgba(201, 162, 39, 0.18);
+  overflow: hidden;
+}
+
+.vitrine-progress span {
+  display: block;
+  height: 100%;
+  background: var(--gradient-gold);
+  transform-origin: left;
+  transform: scaleX(var(--v, 0));
+  transition: transform 0.7s var(--ease-out);
+}
+
+@media (max-width: 640px) {
+  .vitrine-bar {
+    gap: 12px;
+  }
+  .vitrine-bar .round-btn {
+    width: 40px;
+    height: 40px;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   Carrossel de categorias (arrastar / setas / snap)
+   -------------------------------------------------------------------------- */
+.categoria-cards {
+  position: relative;
+  display: flex;
+  gap: 18px;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+  padding: 12px 4px 18px;
+  margin: -12px -4px 0;
+  overscroll-behavior-x: contain;
+}
+
+.categoria-cards::-webkit-scrollbar {
+  display: none;
+}
+
+.categoria-cards.dragging {
+  scroll-snap-type: none;
+  cursor: grabbing;
+}
+
+.categoria-card {
+  flex: 0 0 clamp(230px, 24vw, 280px);
+  scroll-snap-align: start;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.categoria-card img {
+  -webkit-user-drag: none;
+}
+
+.categoria-card::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background: radial-gradient(300px circle at var(--mx, 50%) var(--my, 50%), rgba(230, 193, 90, 0.28), transparent 60%);
+  opacity: 0;
+  transition: opacity 0.3s ease;
+  pointer-events: none;
+}
+
+.categoria-card:hover::before {
+  opacity: 1;
+}
+
+.categoria-card span {
+  transition: transform 0.4s var(--ease-out), color 0.3s ease;
+}
+
+.categoria-card:hover span {
+  transform: translateY(-4px);
+  color: var(--gold-light);
+}
+
+/* --------------------------------------------------------------------------
+   Cards de produto: entrada escalonada, inclinação 3D, spotlight, brilho
+   -------------------------------------------------------------------------- */
+.produto-card {
+  position: relative;
+  transform: perspective(900px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)) translateY(var(--ty, 0px));
+  transition: transform 0.3s ease-out, border-color 0.25s ease, box-shadow 0.3s ease;
+  animation: cardIn 0.7s var(--ease-out) backwards;
+  animation-delay: calc(var(--i, 0) * 70ms);
+}
+
+.produto-card:hover {
+  --ty: -6px;
+  transform: perspective(900px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)) translateY(var(--ty, 0px));
+  box-shadow: 0 22px 50px rgba(0, 0, 0, 0.45), 0 0 0 1px rgba(201, 162, 39, 0.25);
+}
+
+.produto-card::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  background: radial-gradient(380px circle at var(--mx, 50%) var(--my, 50%), rgba(230, 193, 90, 0.18), transparent 60%);
+  opacity: 0;
+  transition: opacity 0.3s ease;
+  pointer-events: none;
+}
+
+.produto-card:hover::before {
+  opacity: 1;
+}
+
+.produto-media {
+  position: relative;
+}
+
+.produto-media::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(115deg, transparent 35%, rgba(255, 244, 207, 0.35) 50%, transparent 65%);
+  transform: translateX(-120%);
+  pointer-events: none;
+}
+
+.produto-card:hover .produto-media::after {
+  transform: translateX(120%);
+  transition: transform 0.9s ease;
+}
+
+@keyframes cardIn {
+  from { opacity: 0; transform: translateY(40px) scale(0.96); }
+  to   { opacity: 1; transform: perspective(900px) translateY(0) scale(1); }
+}
+
+.categoria-resultado.visivel .categoria-resultado-titulo,
+.categoria-resultado.visivel .categoria-nota {
+  animation: heroIn 0.7s var(--ease-out) both;
+}
+
+/* --------------------------------------------------------------------------
+   Modal: navegação entre peças (carrossel) + transição lateral
+   -------------------------------------------------------------------------- */
+.produto-modal-media {
+  position: relative;
+  overflow: hidden;
+}
+
+.modal-nav {
+  position: absolute;
+  top: 50%;
+  z-index: 2;
+  width: 42px;
+  height: 42px;
+  margin-top: -21px;
+}
+
+.modal-nav.prev { left: 12px; }
+.modal-nav.next { right: 12px; }
+
+.produto-modal-contador {
+  font-family: var(--font-title);
+  font-weight: 700;
+  font-size: 0.8rem;
+  letter-spacing: 0.1em;
+  color: var(--text-on-dark-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.produto-modal-media.slide-next img { animation: mSlideNext 0.5s var(--ease-out); }
+.produto-modal-media.slide-prev img { animation: mSlidePrev 0.5s var(--ease-out); }
+
+@keyframes mSlideNext {
+  from { opacity: 0; transform: translateX(60px) scale(1.04); }
+  to   { opacity: 1; transform: none; }
+}
+
+@keyframes mSlidePrev {
+  from { opacity: 0; transform: translateX(-60px) scale(1.04); }
+  to   { opacity: 1; transform: none; }
+}
+
+/* --------------------------------------------------------------------------
+   Revelações extras, FAQ com ícone, botão flutuante com pulso
+   -------------------------------------------------------------------------- */
+.reveal[data-reveal="left"]  { transform: translateX(-50px); }
+.reveal[data-reveal="right"] { transform: translateX(50px); }
+.reveal[data-reveal="zoom"]  { transform: scale(0.94); }
+
+.reveal.in-view[data-reveal] {
+  transform: none;
+}
+
+.reveal {
+  transition: opacity 0.9s var(--ease-out), transform 0.9s var(--ease-out);
+}
+
+.faq-question::after {
+  content: "+";
+  font-size: 1.8rem;
+  font-weight: 400;
+  line-height: 1;
+  color: var(--gold-deep);
+  transition: transform 0.35s var(--ease-out);
+  flex-shrink: 0;
+}
+
+.faq-item.open .faq-question::after {
+  transform: rotate(135deg);
+}
+
+.faq-question {
+  transition: color 0.25s ease, padding-left 0.3s var(--ease-out);
+}
+
+.faq-question:hover {
+  color: var(--gold-deep);
+  padding-left: 8px;
+}
+
+.whatsapp-float::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  border: 2px solid #1f7a4d;
+  animation: pulseRing 2.6s ease-out infinite;
+  pointer-events: none;
+}
+
+@keyframes pulseRing {
+  from { transform: scale(1); opacity: 0.8; }
+  to   { transform: scale(1.8); opacity: 0; }
+}
+
+.btn-gold {
+  position: relative;
+  overflow: hidden;
+}
+
+.btn-gold::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(110deg, transparent 30%, rgba(255, 255, 255, 0.45) 50%, transparent 70%);
+  transform: translateX(-130%);
+  pointer-events: none;
+}
+
+.btn-gold:hover::after {
+  transform: translateX(130%);
+  transition: transform 0.8s ease;
+}
+
+.btn {
+  will-change: transform;
+}
+
+/* --------------------------------------------------------------------------
+   Acessibilidade: respeita "reduzir movimento"
+   -------------------------------------------------------------------------- */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    animation-delay: 0ms !important;
+    transition-duration: 0.001ms !important;
+    transition-delay: 0ms !important;
+    scroll-behavior: auto !important;
+  }
+
+  .js .hero-content > *,
+  .js .hero-media,
+  .reveal {
+    opacity: 1 !important;
+    transform: none !important;
+  }
+
+  .intro {
+    display: none;
+  }
+
+  .fc-slide.is-active {
+    transform: none;
+  }
+}

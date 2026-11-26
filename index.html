@@ -20,12 +20,37 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
 
-  <link rel="stylesheet" href="css/style.css" />
+  <link rel="stylesheet" href="css/style.css?v=8" />
+  <link rel="stylesheet" href="css/animations.css?v=8" />
+
+  <!-- Marca a página como "com JS" (as animações só escondem conteúdo se o JS rodar) -->
+  <script>
+    (function () {
+      var r = document.documentElement;
+      r.classList.add("js");
+      try {
+        if (sessionStorage.getItem("bn-intro") || matchMedia("(prefers-reduced-motion: reduce)").matches) {
+          r.classList.add("no-intro");
+        } else {
+          sessionStorage.setItem("bn-intro", "1");
+        }
+      } catch (e) {}
+      // segurança: se o script principal falhar, o hero nunca fica escondido
+      setTimeout(function () { r.classList.add("hero-ready"); }, 3000);
+    })();
+  </script>
 </head>
 <body>
 
+  <!-- ===================== INTRO (cortina com a logo) ===================== -->
+  <div class="intro" aria-hidden="true">
+    <div class="logo">BENETEXTIL<span class="logo-sub">Confecções</span></div>
+    <div class="intro-line"></div>
+  </div>
+
   <!-- ===================== HEADER ===================== -->
   <header class="header">
+    <div class="scroll-progress" id="scrollProgress" aria-hidden="true"></div>
     <div class="container header-inner">
       <a href="#topo" class="logo">BENETEXTIL<span class="logo-sub">Confecções</span></a>
 
@@ -55,11 +80,18 @@
 
   <!-- ===================== HERO ===================== -->
   <section class="hero" id="topo">
+    <div class="hero-bg" aria-hidden="true">
+      <span class="orb orb-1"></span>
+      <span class="orb orb-2"></span>
+      <svg class="stitch" viewBox="0 0 1440 200" preserveAspectRatio="none">
+        <path d="M-20 140 C 220 30, 440 210, 720 110 S 1200 30, 1460 130" />
+      </svg>
+    </div>
     <div class="container hero-grid">
       <div class="hero-content">
         <span class="eyebrow">Confecção têxtil brasileira</span>
         <!-- TODO: confirmar frase de impacto real da marca — texto abaixo é placeholder -->
-        <h1>Sua peça <span class="accent">bem produzida</span>, do início ao fim.</h1>
+        <h1 data-split="hero">Sua peça <span class="accent">bem produzida</span>, do início ao fim.</h1>
         <p class="hero-desc">
           Conheça o catálogo da Benetextil e escolha as peças direto com a gente, sem loja virtual, sem burocracia. O fechamento é simples: você vê, gosta e chama no WhatsApp.
         </p>
@@ -98,9 +130,44 @@
         <div class="media-inner">
           <video src="videos/quem-somos-producao.mp4" autoplay muted loop playsinline controls aria-label="Vídeo de produção da Benetextil"></video>
         </div>
+
+        <!-- Selo giratório com os pilares da marca -->
+        <div class="spin-badge" aria-hidden="true">
+          <svg class="ring" viewBox="0 0 120 120">
+            <defs><path id="circuloTexto" d="M60,60 m-46,0 a46,46 0 1,1 92,0 a46,46 0 1,1 -92,0" /></defs>
+            <text><textPath href="#circuloTexto" textLength="284" lengthAdjust="spacing">Corte • Costura • Acabamento • </textPath></text>
+          </svg>
+          <span class="spin-core">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="m12 3 2.5 5.5L20 10l-4 4 1 6-5-3-5 3 1-6-4-4 5.5-1.5L12 3Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>
+          </span>
+        </div>
       </div>
     </div>
   </section>
+
+  <!-- ===================== FAIXA EM MOVIMENTO ===================== -->
+  <div class="marquee" aria-label="Corte, costura e acabamento. Camisetas, moletons, uniformes, personalizados e atacado.">
+    <div class="marquee-track" aria-hidden="true">
+      <div class="marquee-group">
+        <span class="marquee-item">Corte</span>
+        <span class="marquee-item outline">Costura</span>
+        <span class="marquee-item">Acabamento</span>
+        <span class="marquee-item outline">Camisetas</span>
+        <span class="marquee-item">Moletons</span>
+        <span class="marquee-item outline">Uniformes</span>
+        <span class="marquee-item">Personalizados</span>
+        <span class="marquee-item outline">Atacado</span>
+        <span class="marquee-item">Corte</span>
+        <span class="marquee-item outline">Costura</span>
+        <span class="marquee-item">Acabamento</span>
+        <span class="marquee-item outline">Camisetas</span>
+        <span class="marquee-item">Moletons</span>
+        <span class="marquee-item outline">Uniformes</span>
+        <span class="marquee-item">Personalizados</span>
+        <span class="marquee-item outline">Atacado</span>
+      </div>
+    </div>
+  </div>
 
   <!-- ===================== QUEM SOMOS ===================== -->
   <section class="section section-dark" id="sobre">
@@ -128,6 +195,32 @@
           Hoje, unimos a experiência técnica com o atendimento de quem entende a importância da imagem
           da sua empresa.
         </p>
+      </div>
+    </div>
+
+    <!-- Números: todos extraídos das informações já publicadas no site -->
+    <div class="container">
+      <div class="stats reveal" data-reveal="zoom">
+        <div class="stat">
+          <span class="stat-num"><span data-count="16">16</span>+</span>
+          <span class="stat-label">Anos de história</span>
+          <span class="stat-sub">Desde 2008</span>
+        </div>
+        <div class="stat">
+          <span class="stat-num"><span data-count="12">12</span></span>
+          <span class="stat-label">Peças</span>
+          <span class="stat-sub">Pedido mínimo</span>
+        </div>
+        <div class="stat">
+          <span class="stat-num"><span data-count="15">15</span></span>
+          <span class="stat-label">Dias úteis</span>
+          <span class="stat-sub">Prazo de entrega</span>
+        </div>
+        <div class="stat">
+          <span class="stat-num"><span data-count="50">50</span>%</span>
+          <span class="stat-label">De entrada</span>
+          <span class="stat-sub">Restante na entrega</span>
+        </div>
       </div>
     </div>
   </section>
@@ -177,7 +270,40 @@
       </div>
       <p class="section-lede">Toque em "Pedir no WhatsApp" para falar direto com a gente sobre a peça: tamanhos, cores e prazos.</p>
 
-      <h3 class="destaques-titulo">Ver por Categoria</h3>
+      <!-- Vitrine 3D: todas as peças em um carrossel infinito (gerada via JS) -->
+      <div class="vitrine" id="vitrine">
+        <div class="vitrine-head">
+          <h3 class="destaques-titulo">Vitrine de Modelos</h3>
+          <div class="vitrine-counter" aria-hidden="true"><span id="vitrineAtual">01</span><i></i><span id="vitrineTotal">00</span></div>
+        </div>
+        <div class="vitrine-stage" id="vitrineStage"></div>
+        <div class="vitrine-bar">
+          <button type="button" class="round-btn" data-vitrine="prev" aria-label="Peça anterior">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 5-7 7 7 7"/></svg>
+          </button>
+          <div class="vitrine-info" aria-live="polite">
+            <span class="produto-categoria" id="vitrineCat"></span>
+            <h4 class="vitrine-nome" id="vitrineNome"></h4>
+            <button type="button" class="btn btn-outline" id="vitrineAbrir">Ver detalhes</button>
+          </div>
+          <button type="button" class="round-btn" data-vitrine="next" aria-label="Próxima peça">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 5 7 7-7 7"/></svg>
+          </button>
+        </div>
+        <div class="vitrine-progress" aria-hidden="true"><span id="vitrineProgress"></span></div>
+      </div>
+
+      <div class="scroller-head">
+        <h3 class="destaques-titulo">Ver por Categoria</h3>
+        <div class="scroller-btns">
+          <button type="button" class="round-btn" data-scroller="prev" aria-label="Categorias anteriores">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 5-7 7 7 7"/></svg>
+          </button>
+          <button type="button" class="round-btn" data-scroller="next" aria-label="Próximas categorias">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 5 7 7-7 7"/></svg>
+          </button>
+        </div>
+      </div>
       <div class="categoria-cards" id="categoriaCards">
         <!-- Cards de categoria (foto + nome) são gerados via JS a partir de CATEGORIAS em script.js -->
       </div>
@@ -298,8 +424,15 @@
       <button class="produto-modal-fechar" id="produtoModalFechar" aria-label="Fechar">&times;</button>
       <div class="produto-modal-media">
         <img id="produtoModalImg" src="" alt="" />
+        <button type="button" class="round-btn modal-nav prev" aria-label="Peça anterior">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 5-7 7 7 7"/></svg>
+        </button>
+        <button type="button" class="round-btn modal-nav next" aria-label="Próxima peça">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 5 7 7-7 7"/></svg>
+        </button>
       </div>
       <div class="produto-modal-info">
+        <span class="produto-modal-contador" id="produtoModalContador"></span>
         <span class="produto-categoria" id="produtoModalCategoria"></span>
         <h3 class="produto-modal-nome" id="produtoModalNome"></h3>
         <p class="produto-modal-tecido" id="produtoModalTecido"></p>
@@ -311,6 +444,11 @@
     </div>
   </div>
 
-  <script src="js/script.js"></script>
+  <script src="js/script.js?v=8"></script>
+  <script src="js/animations.js?v=8"></script>
+
+  <!-- Tecido 3D do hero (Three.js r128 via cdnjs). Se não carregar, o site segue normal. -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js" defer></script>
+  <script src="js/fabric3d.js?v=8" defer></script>
 </body>
 </html>

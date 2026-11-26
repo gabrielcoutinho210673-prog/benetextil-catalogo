@@ -228,13 +228,13 @@ function preencherLinksGenericos() {
 /* --------------------------------------------------------------------------
    HTML de um card de produto (usado no resultado de categoria).
    -------------------------------------------------------------------------- */
-function criarCardProduto(p) {
+function criarCardProduto(p, i = 0) {
   const nomeCategoria = CATEGORIAS.find((c) => c.id === p.categoria)?.nome || p.categoria;
   const mensagem = `Olá! Tenho interesse na peça "${p.nome}" do catálogo da Benetextil. Poderiam me passar mais informações?`;
   const linkWpp = montarLinkWhatsapp(mensagem);
 
   return `
-    <article class="produto-card" data-produto-id="${p.id}">
+    <article class="produto-card" data-produto-id="${p.id}" style="--i:${i}">
       <div class="produto-media">
         <img src="${p.imagem}" alt="${p.nome}" loading="lazy" width="800" height="1000" />
       </div>
@@ -286,6 +286,15 @@ function selecionarCategoria(categoriaId) {
   document.querySelectorAll(".categoria-card.active").forEach((c) => c.classList.remove("active"));
   cartao.classList.add("active");
 
+  // Centraliza o card escolhido no carrossel de categorias.
+  const trilho = cartao.parentElement;
+  if (trilho && trilho.scrollWidth > trilho.clientWidth) {
+    trilho.scrollTo({
+      left: cartao.offsetLeft - (trilho.clientWidth - cartao.offsetWidth) / 2,
+      behavior: "smooth",
+    });
+  }
+
   const categoria = CATEGORIAS.find((c) => c.id === categoriaId);
   const nomeCategoria = categoria?.nome || categoriaId;
   const resultado = document.getElementById("categoriaResultado");
@@ -309,7 +318,7 @@ function selecionarCategoria(categoriaId) {
   const lista = PRODUTOS.filter((p) => p.categoria === categoriaId);
   vazio.textContent = "Nenhuma foto cadastrada nessa categoria ainda.";
   vazio.style.display = lista.length ? "none" : "block";
-  grid.innerHTML = lista.map(criarCardProduto).join("");
+  grid.innerHTML = lista.map((p, i) => criarCardProduto(p, i)).join("");
 
   resultado.scrollIntoView({ behavior: "smooth", block: "start" });
 }
@@ -342,8 +351,13 @@ function initFaq() {
    Modal de produto (lightbox) — abre ao clicar em qualquer card de produto
    (imagem ou card inteiro), em qualquer grid da página.
    -------------------------------------------------------------------------- */
-function abrirProdutoModal(produtoId) {
-  const p = PRODUTOS.find((item) => item.id === produtoId);
+// Lista de peças navegável dentro do modal (carrossel): a categoria do card
+// clicado, os slides de um destaque ou a vitrine completa.
+let modalLista = [];
+let modalIndice = 0;
+
+function renderProdutoModal(direcao = 0) {
+  const p = modalLista[modalIndice];
   if (!p) return;
 
   const nomeCategoria = CATEGORIAS.find((c) => c.id === p.categoria)?.nome || p.categoria;
@@ -356,6 +370,33 @@ function abrirProdutoModal(produtoId) {
   document.getElementById("produtoModalNome").textContent = p.nome;
   document.getElementById("produtoModalTecido").textContent = p.tecido;
   document.getElementById("produtoModalWpp").setAttribute("href", montarLinkWhatsapp(mensagem));
+
+  const total = modalLista.length;
+  document.getElementById("produtoModalContador").textContent =
+    total > 1 ? `${modalIndice + 1} / ${total}` : "";
+  document.querySelectorAll(".modal-nav").forEach((b) => (b.hidden = total < 2));
+
+  const media = document.querySelector(".produto-modal-media");
+  media.classList.remove("slide-next", "slide-prev");
+  if (direcao) {
+    void media.offsetWidth; // reinicia a animação
+    media.classList.add(direcao > 0 ? "slide-next" : "slide-prev");
+  }
+}
+
+function navegarProdutoModal(direcao) {
+  if (modalLista.length < 2) return;
+  modalIndice = (modalIndice + direcao + modalLista.length) % modalLista.length;
+  renderProdutoModal(direcao);
+}
+
+function abrirProdutoModal(produtoId, lista) {
+  const p = PRODUTOS.find((item) => item.id === produtoId);
+  if (!p) return;
+
+  modalLista = lista && lista.length ? lista : PRODUTOS.filter((i) => i.categoria === p.categoria);
+  modalIndice = Math.max(0, modalLista.findIndex((i) => i.id === produtoId));
+  renderProdutoModal();
 
   const modal = document.getElementById("produtoModal");
   modal.classList.add("aberto");
@@ -374,8 +415,23 @@ function initProdutoModal() {
   document.getElementById("produtoModalFechar").addEventListener("click", fecharProdutoModal);
   document.getElementById("produtoModalBackdrop").addEventListener("click", fecharProdutoModal);
 
+  document.querySelector(".modal-nav.prev").addEventListener("click", () => navegarProdutoModal(-1));
+  document.querySelector(".modal-nav.next").addEventListener("click", () => navegarProdutoModal(1));
+
   document.addEventListener("keydown", (e) => {
+    const aberto = document.getElementById("produtoModal").classList.contains("aberto");
     if (e.key === "Escape") fecharProdutoModal();
+    else if (aberto && e.key === "ArrowLeft") navegarProdutoModal(-1);
+    else if (aberto && e.key === "ArrowRight") navegarProdutoModal(1);
+  });
+
+  // Deslizar a foto no celular troca de peça.
+  const midia = document.querySelector(".produto-modal-media");
+  let sx = 0;
+  midia.addEventListener("pointerdown", (e) => (sx = e.clientX));
+  midia.addEventListener("pointerup", (e) => {
+    const dx = e.clientX - sx;
+    if (Math.abs(dx) > 50) navegarProdutoModal(dx < 0 ? 1 : -1);
   });
 
   // Delegação de evento: funciona em qualquer grid de produtos da página,
@@ -384,7 +440,9 @@ function initProdutoModal() {
     const card = e.target.closest(".produto-card");
     if (!card) return;
     if (e.target.closest(".btn-whatsapp")) return; // botão de WhatsApp continua funcionando normalmente
-    abrirProdutoModal(card.getAttribute("data-produto-id"));
+    const id = card.getAttribute("data-produto-id");
+    const categoria = PRODUTOS.find((i) => i.id === id)?.categoria;
+    abrirProdutoModal(id, PRODUTOS.filter((i) => i.categoria === categoria));
   });
 }
 
